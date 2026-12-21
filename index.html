@@ -325,8 +325,6 @@
     const EVIDENCE_GUIDE = {
       'Biodata': 'Kartu Keluarga (KK)',
       'Nilai Rapor': 'Bukti Rapor Asli',
-      'Nilai TKA': 'Sertifikat Hasil TKA',
-      'Skor Prestasi': 'Sertifikat Prestasi / Suket dari Kesiswaan'
     };
     const modal = new bootstrap.Modal(document.getElementById('statusModal'));
     const forgotPasswordModal = new bootstrap.Modal(document.getElementById('forgotPasswordModal'));
@@ -820,7 +818,7 @@
 
         if (view === 'murid_verifikasi') {
           const prevWrongParts = verData && verData.bagianSalah && verData.bagianSalah !== '-'
-            ? verData.bagianSalah.split(',').map(x => x.trim())
+            ? verData.bagianSalah.split(',').map(x => x.trim()).filter(p => Object.prototype.hasOwnProperty.call(EVIDENCE_GUIDE, p))
             : [];
           const prevNotes = verData && verData.catatan && verData.catatan !== '-' ? verData.catatan : '';
 
@@ -842,7 +840,7 @@
                      </ul>
                    </div>`)
             : `<div class="alert alert-info">
-                 <i class="bi bi-info-circle-fill me-2"></i>Anda belum melakukan verifikasi data. Periksa <strong>Biodata, Nilai Rapor, Nilai TKA, dan Skor Prestasi</strong> Anda terlebih dahulu sebelum mengonfirmasi.
+                 <i class="bi bi-info-circle-fill me-2"></i>Anda belum melakukan verifikasi data. Periksa <strong>Biodata dan Nilai Rapor</strong> Anda terlebih dahulu sebelum mengonfirmasi.
                </div>`;
 
           const verificationFormHtml = !verAccess.allowed
@@ -856,7 +854,7 @@
                    <div class="card p-4 h-100 border-top border-4 border-success">
                      <h5 class="fw-bold text-success mb-2"><i class="bi bi-check-circle-fill me-2"></i>Data Sudah Benar Semua</h5>
                      <p class="small text-muted mb-4">
-                       Jika seluruh data <strong>Biodata, Nilai Rapor (Sem 1–5), Nilai TKA, dan Skor Prestasi</strong> Anda sudah sesuai dengan dokumen asli, klik tombol di bawah ini.
+                       Jika seluruh data <strong>Biodata dan Nilai Rapor (Sem 1–5)</strong> Anda sudah sesuai dengan dokumen asli, klik tombol di bawah ini.
                      </p>
                      <button type="button" class="btn btn-success w-100 py-2 fw-bold mt-auto" onclick="handleStudentConfirmAllCorrect()">
                        <i class="bi bi-check2-all me-2"></i>SEMUA DATA SUDAH BENAR
@@ -881,18 +879,6 @@
                          <input class="form-check-input ver-wrong-cb" type="checkbox" value="Nilai Rapor" id="cb-wrong-rapor" ${prevWrongParts.includes('Nilai Rapor') ? 'checked' : ''} onchange="updateWrongPartEvidenceBox()">
                          <label class="form-check-label small" for="cb-wrong-rapor">
                            <strong>Nilai Rapor</strong> <span class="text-muted">(Semester 1 s.d. 5)</span> &rarr; Bukti: <strong>Bukti Rapor Asli</strong>
-                         </label>
-                       </div>
-                       <div class="form-check mb-2">
-                         <input class="form-check-input ver-wrong-cb" type="checkbox" value="Nilai TKA" id="cb-wrong-tka" ${prevWrongParts.includes('Nilai TKA') ? 'checked' : ''} onchange="updateWrongPartEvidenceBox()">
-                         <label class="form-check-label small" for="cb-wrong-tka">
-                           <strong>Nilai TKA</strong> &rarr; Bukti: <strong>Sertifikat Hasil TKA</strong>
-                         </label>
-                       </div>
-                       <div class="form-check mb-2">
-                         <input class="form-check-input ver-wrong-cb" type="checkbox" value="Skor Prestasi" id="cb-wrong-prestasi" ${prevWrongParts.includes('Skor Prestasi') ? 'checked' : ''} onchange="updateWrongPartEvidenceBox()">
-                         <label class="form-check-label small" for="cb-wrong-prestasi">
-                           <strong>Skor Prestasi</strong> &rarr; Bukti: <strong>Sertifikat Prestasi / Suket dari Kesiswaan</strong>
                          </label>
                        </div>
                      </div>
@@ -920,7 +906,6 @@
                 <h5 class="fw-bold mb-0"><i class="bi bi-person-vcard me-2 text-primary"></i>Ringkasan Data Anda untuk Diverifikasi</h5>
                 <div class="d-flex gap-2 flex-wrap">
                   <button class="btn btn-outline-primary btn-sm" onclick="navigate('murid_rapor')"><i class="bi bi-journal-text me-1"></i>Cek Rincian Rapor</button>
-                  <button class="btn btn-outline-warning text-dark btn-sm" onclick="navigate('murid_tka_prestasi')"><i class="bi bi-trophy me-1"></i>Cek TKA &amp; Prestasi</button>
                 </div>
               </div>
               <div class="row g-3 small">
@@ -935,11 +920,10 @@
                 </div>
                 <div class="col-md-6">
                   <div class="p-3 rounded bg-light border h-100">
-                    <div class="fw-bold text-primary mb-2">2. Nilai Rapor, TKA &amp; Prestasi</div>
-                    <div>Rata-rata Rapor (SR): <strong>${escapeHtml(srDisplay)}</strong> (${(data.rapor || []).length} mapel tercatat)</div>
-                    <div>Nilai TKA (STKA): <strong>${escapeHtml(stkaDisplay)}</strong></div>
-                    <div>Skor Prestasi (SP): <strong>${escapeHtml(spDisplay)}</strong></div>
-                    <div>Skor Gabungan (SG): <strong>${escapeHtml(sgDisplay)}</strong></div>
+                    <div class="fw-bold text-primary mb-2">2. Rekap Nilai Rapor (Semester 1 s.d. 5)</div>
+                    <div>Rata-rata Rapor (SR): <strong>${escapeHtml(srDisplay)}</strong></div>
+                    <div>Skor Mapel Khusus (SK): <strong>${escapeHtml(skDisplay)}</strong></div>
+                    <div>Jumlah Mapel Tercatat: <strong>${(data.rapor || []).length} mapel</strong></div>
                   </div>
                 </div>
               </div>
@@ -1249,7 +1233,7 @@
     function handleStudentConfirmAllCorrect() {
       openActionConfirmModal(
         'Konfirmasi Semua Data Benar',
-        'Apakah Anda sudah memeriksa <strong>Biodata, Nilai Rapor (Sem 1–5), Nilai TKA, dan Skor Prestasi</strong> Anda dan memastikan seluruhnya sudah benar?',
+        'Apakah Anda sudah memeriksa <strong>Biodata dan Nilai Rapor (Sem 1–5)</strong> Anda dan memastikan seluruhnya sudah benar?',
         'Ya, Semua Data Benar',
         'btn-success',
         () => {
@@ -1278,7 +1262,7 @@
       const checked = Array.from(document.querySelectorAll('.ver-wrong-cb:checked')).map(el => el.value);
       const notes = (document.getElementById('ver-notes-input')?.value || '').trim();
       if (checked.length === 0) {
-        return notify(false, 'Pilih Bagian yang Salah', 'Centang minimal satu bagian data yang salah (Biodata, Nilai Rapor, Nilai TKA, atau Skor Prestasi).');
+        return notify(false, 'Pilih Bagian yang Salah', 'Centang minimal satu bagian data yang salah (Biodata atau Nilai Rapor).');
       }
 
       const buktiListHtml = checked.map(p => `<li><strong>${escapeHtml(p)}</strong> &rarr; ${escapeHtml(EVIDENCE_GUIDE[p] || '')}</li>`).join('');
@@ -2242,7 +2226,7 @@
                 <div class="card p-4">
                   <h6 class="fw-bold text-primary mb-2"><i class="bi bi-info-circle me-2"></i>Alur Tahapan Seleksi E-Eligible</h6>
                   <ol class="small text-muted ps-3 mb-0">
-                    <li class="mb-1"><strong>Tahap 1 — Portal &amp; Verifikasi Data:</strong> Murid login, memeriksa biodata, nilai rapor, nilai TKA, dan skor prestasi, lalu mengonfirmasi <em>Semua Data Sudah Benar</em> atau melaporkan bagian yang salah ke Operator.</li>
+                    <li class="mb-1"><strong>Tahap 1 — Portal &amp; Verifikasi Data:</strong> Murid login, memeriksa biodata dan nilai rapor, lalu mengonfirmasi <em>Semua Data Sudah Benar</em> atau melaporkan bagian yang salah ke Operator.</li>
                     <li class="mb-1"><strong>Tahap 2 — Pengumuman Pra-Eligibel &amp; Pengunduran Diri:</strong> Setelah verifikasi &amp; perbaikan selesai, jalankan <em>Generate Ranking</em> lalu buka jadwal Pra-Eligibel. Murid yang masuk draft Eligibel dapat mengunggah Surat Pengunduran Diri pada interval waktu ini.</li>
                     <li class="mb-1"><strong>Tahap 3 — Pengumuman Eligibel Final:</strong> Jika ada pengunduran diri yang disetujui pada menu <em>Pengunduran Diri</em>, jalankan ulang <em>Generate Ranking</em>. Bila tidak ada pengunduran diri sampai batas waktu Pra-Eligibel, hasil Eligibel Final langsung diumumkan sesuai jadwalnya.</li>
                   </ol>
