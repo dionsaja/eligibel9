@@ -2896,7 +2896,8 @@
         })
         .withFailureHandler(err => {
           showLoading(false);
-          notify(false, "Koneksi Gagal", "Tidak dapat terhubung ke server untuk menyimpan data.");
+          const detail = err && err.message ? "\n\nDetail: " + err.message : "";
+          notify(false, "Koneksi / Server Gagal", "Tidak dapat menyimpan data ke server." + detail);
         })
         .saveBulkData(view, data);
     }
