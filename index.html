@@ -822,13 +822,23 @@
             ? verData.bagianSalah.split(',').map(x => x.trim()).filter(p => Object.prototype.hasOwnProperty.call(EVIDENCE_GUIDE, p))
             : [];
           const prevNotes = verData && verData.catatan && verData.catatan !== '-' ? verData.catatan : '';
-          const uploadedFileLinkHtml = verData && verData.linkBukti
-            ? `<div class="mt-2">
-                 <a href="${escapeHtml(verData.linkBukti)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark btn-sm">
-                   <i class="bi bi-file-earmark-arrow-down me-1"></i>Lihat File Bukti (${escapeHtml(verData.namaFile || 'File')})
-                 </a>
-               </div>`
-            : '';
+
+          const linkBio = verData?.linkBuktiBiodata || '';
+          const linkRap = verData?.linkBuktiRapor || '';
+          const linkTka = verData?.linkBuktiTka || '';
+          const linkUmum = verData?.linkBukti || '';
+
+          const buildStudentEvidenceButtons = () => {
+            const btns = [];
+            if (linkBio) btns.push(`<a href="${escapeHtml(linkBio)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark btn-sm"><i class="bi bi-file-earmark-person me-1"></i>Bukti Biodata (KK)</a>`);
+            if (linkRap) btns.push(`<a href="${escapeHtml(linkRap)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark btn-sm"><i class="bi bi-file-earmark-text me-1"></i>Bukti Nilai Rapor</a>`);
+            if (linkTka) btns.push(`<a href="${escapeHtml(linkTka)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark btn-sm"><i class="bi bi-file-earmark-check me-1"></i>Bukti Hasil TKA</a>`);
+            if (btns.length === 0 && linkUmum) {
+              btns.push(`<a href="${escapeHtml(linkUmum)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark btn-sm"><i class="bi bi-file-earmark-arrow-down me-1"></i>Lihat File Bukti (${escapeHtml(verData.namaFile || 'File')})</a>`);
+            }
+            return btns.length > 0 ? `<div class="mt-2 d-flex flex-wrap gap-2">${btns.join('')}</div>` : '';
+          };
+          const uploadedFileLinkHtml = buildStudentEvidenceButtons();
 
           const currentStatusAlert = verData
             ? (verData.status === 'Semua Data Sudah Benar'
@@ -852,6 +862,10 @@
             : `<div class="alert alert-info">
                  <i class="bi bi-info-circle-fill me-2"></i>Anda belum melakukan verifikasi data. Periksa <strong>Biodata, Nilai Rapor, dan Skor TKA</strong> Anda terlebih dahulu sebelum mengonfirmasi.
                </div>`;
+
+          const isBioChecked = prevWrongParts.includes('Biodata');
+          const isRapChecked = prevWrongParts.includes('Nilai Rapor');
+          const isTkaChecked = prevWrongParts.includes('Skor TKA');
 
           const verificationFormHtml = !verAccess.allowed
             ? `<div class="card p-4 text-center border-warning">
@@ -880,39 +894,69 @@
                    <div class="card p-4 h-100 border-top border-4 border-danger">
                      <h5 class="fw-bold text-danger mb-2"><i class="bi bi-exclamation-octagon-fill me-2"></i>Ada Kesalahan Input oleh Operator</h5>
                      <p class="small text-muted mb-3">
-                       Centang bagian data yang salah di bawah ini, unggah file bukti pendukung, lalu kirim laporan dan hubungi Operator sekolah.
+                       Centang bagian data yang salah di bawah ini. Kolom upload file bukti akan otomatis muncul di bawah setiap bagian yang Anda pilih.
                      </p>
 
-                     <div class="mb-3">
-                       <div class="form-check mb-2">
-                         <input class="form-check-input ver-wrong-cb" type="checkbox" value="Biodata" id="cb-wrong-biodata" ${prevWrongParts.includes('Biodata') ? 'checked' : ''} onchange="updateWrongPartEvidenceBox()">
+                     <!-- 1. KESALAHAN BIODATA -->
+                     <div class="border rounded p-3 mb-2 bg-light-subtle">
+                       <div class="form-check">
+                         <input class="form-check-input ver-wrong-cb" type="checkbox" value="Biodata" id="cb-wrong-biodata" ${isBioChecked ? 'checked' : ''} onchange="updateWrongPartEvidenceBox()">
                          <label class="form-check-label small" for="cb-wrong-biodata">
                            <strong>Biodata</strong> <span class="text-muted">(NIS, Nama, Kelas, Kelompok, Kesediaan)</span> &rarr; Bukti: <strong>Kartu Keluarga (KK)</strong>
                          </label>
                        </div>
-                       <div class="form-check mb-2">
-                         <input class="form-check-input ver-wrong-cb" type="checkbox" value="Nilai Rapor" id="cb-wrong-rapor" ${prevWrongParts.includes('Nilai Rapor') ? 'checked' : ''} onchange="updateWrongPartEvidenceBox()">
+                       <div id="upload-box-biodata" class="mt-2 pt-2 border-top" style="display: ${isBioChecked ? 'block' : 'none'};">
+                         <label for="ver-file-biodata" class="form-label small fw-bold mb-1">
+                           <i class="bi bi-upload me-1 text-primary"></i>Upload File Bukti Biodata (Scan / Foto KK)
+                           <span class="badge bg-secondary ms-1">Opsional</span>
+                         </label>
+                         <input type="file" id="ver-file-biodata" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" data-has-existing="${linkBio ? '1' : '0'}">
+                         <div class="form-text" style="font-size: 0.74rem;">Format: PDF, JPG, PNG, DOC/DOCX (maks. 4 MB).</div>
+                         ${linkBio ? `<div class="small text-success mt-1"><i class="bi bi-check-circle me-1"></i>File bukti Biodata sebelumnya tersimpan (<a href="${escapeHtml(linkBio)}" target="_blank" rel="noopener noreferrer">Lihat File</a>). Kosongkan jika tidak ingin mengganti.</div>` : ''}
+                       </div>
+                     </div>
+
+                     <!-- 2. KESALAHAN NILAI RAPOR -->
+                     <div class="border rounded p-3 mb-2 bg-light-subtle">
+                       <div class="form-check">
+                         <input class="form-check-input ver-wrong-cb" type="checkbox" value="Nilai Rapor" id="cb-wrong-rapor" ${isRapChecked ? 'checked' : ''} onchange="updateWrongPartEvidenceBox()">
                          <label class="form-check-label small" for="cb-wrong-rapor">
                            <strong>Nilai Rapor</strong> <span class="text-muted">(Semester 1 s.d. 5)</span> &rarr; Bukti: <strong>Bukti Rapor Asli</strong>
                          </label>
                        </div>
-                       <div class="form-check mb-2">
-                         <input class="form-check-input ver-wrong-cb" type="checkbox" value="Skor TKA" id="cb-wrong-tka" ${prevWrongParts.includes('Skor TKA') ? 'checked' : ''} onchange="updateWrongPartEvidenceBox()">
+                       <div id="upload-box-rapor" class="mt-2 pt-2 border-top" style="display: ${isRapChecked ? 'block' : 'none'};">
+                         <label for="ver-file-rapor" class="form-label small fw-bold mb-1">
+                           <i class="bi bi-upload me-1 text-primary"></i>Upload File Bukti Nilai Rapor (Scan / Foto Rapor Asli)
+                           <span class="badge bg-secondary ms-1">Opsional</span>
+                         </label>
+                         <input type="file" id="ver-file-rapor" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" data-has-existing="${linkRap ? '1' : '0'}">
+                         <div class="form-text" style="font-size: 0.74rem;">Format: PDF, JPG, PNG, DOC/DOCX (maks. 4 MB).</div>
+                         ${linkRap ? `<div class="small text-success mt-1"><i class="bi bi-check-circle me-1"></i>File bukti Nilai Rapor sebelumnya tersimpan (<a href="${escapeHtml(linkRap)}" target="_blank" rel="noopener noreferrer">Lihat File</a>). Kosongkan jika tidak ingin mengganti.</div>` : ''}
+                       </div>
+                     </div>
+
+                     <!-- 3. KESALAHAN SKOR TKA -->
+                     <div class="border rounded p-3 mb-3 bg-light-subtle">
+                       <div class="form-check">
+                         <input class="form-check-input ver-wrong-cb" type="checkbox" value="Skor TKA" id="cb-wrong-tka" ${isTkaChecked ? 'checked' : ''} onchange="updateWrongPartEvidenceBox()">
                          <label class="form-check-label small" for="cb-wrong-tka">
                            <strong>Skor TKA</strong> <span class="text-muted">(Hitung manual sesuai rumus di atas)</span> &rarr; Bukti: <strong class="text-danger">Scan / Bukti Hasil TKA (WAJIB Upload)</strong>
                          </label>
                        </div>
-                     </div>
-
-                     <div id="ver-evidence-guide-box" class="alert alert-light border small py-2 px-3 mb-3" style="display: none;"></div>
-
-                     <div class="mb-3">
-                       <label for="ver-error-file-input" class="form-label small fw-bold">
-                         Upload File Bukti (KK / Rapor Asli / Hasil TKA)
-                         <span id="ver-error-file-badge" class="badge bg-secondary ms-1">Opsional</span>
-                       </label>
-                       <input type="file" id="ver-error-file-input" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
-                       <div class="form-text" style="font-size: 0.75rem;">Format: PDF, JPG, PNG, DOC/DOCX (maks. 4 MB). <strong class="text-danger">Khusus kesalahan Skor TKA, wajib mengunggah scan atau bukti hasil TKA.</strong></div>
+                       <div id="upload-box-tka" class="mt-2 pt-2 border-top" style="display: ${isTkaChecked ? 'block' : 'none'};">
+                         <div class="alert alert-danger py-2 px-2 mb-2" style="font-size: 0.76rem;">
+                           <strong><i class="bi bi-calculator me-1"></i>Cek ulang hitungan manual Anda:</strong>
+                           <code>Skor TKA = ((Jumlah Skor Mapel TKA) / (5 &times; 800)) &times; 100</code>.
+                           Jika tetap salah, Anda <strong>WAJIB</strong> mengunggah scan / bukti hasil TKA di bawah ini.
+                         </div>
+                         <label for="ver-file-tka" class="form-label small fw-bold mb-1">
+                           <i class="bi bi-upload me-1 text-danger"></i>Upload Scan / Bukti Hasil TKA
+                           <span class="badge bg-danger ms-1">WAJIB</span>
+                         </label>
+                         <input type="file" id="ver-file-tka" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" data-has-existing="${linkTka ? '1' : '0'}">
+                         <div class="form-text" style="font-size: 0.74rem;">Format: PDF, JPG, PNG, DOC/DOCX (maks. 4 MB).</div>
+                         ${linkTka ? `<div class="small text-success mt-1"><i class="bi bi-check-circle me-1"></i>File bukti Hasil TKA sebelumnya tersimpan (<a href="${escapeHtml(linkTka)}" target="_blank" rel="noopener noreferrer">Lihat File</a>). Kosongkan jika tidak ingin mengganti.</div>` : ''}
+                       </div>
                      </div>
 
                      <div class="mb-3">
@@ -1259,86 +1303,71 @@
     // =========================================================================
 
     function updateWrongPartEvidenceBox() {
-      const box = document.getElementById('ver-evidence-guide-box');
-      const fileBadge = document.getElementById('ver-error-file-badge');
-      const checked = Array.from(document.querySelectorAll('.ver-wrong-cb:checked')).map(el => el.value);
-      const isTkaChecked = checked.includes('Skor TKA');
-
-      if (fileBadge) {
-        fileBadge.className = isTkaChecked ? 'badge bg-danger ms-1' : 'badge bg-secondary ms-1';
-        fileBadge.innerText = isTkaChecked ? 'WAJIB untuk Skor TKA' : 'Opsional';
-      }
-
-      if (!box) return;
-      if (checked.length === 0) {
-        box.style.display = 'none';
-        box.innerHTML = '';
-        return;
-      }
-
-      const tkaNoteHtml = isTkaChecked
-        ? `<div class="mt-2 pt-2 border-top text-danger">
-             <strong><i class="bi bi-exclamation-circle-fill me-1"></i>Perhatian Verifikasi Skor TKA:</strong>
-             Pastikan Anda sudah menghitung ulang secara manual dengan rumus
-             <code>Skor TKA = ((Jumlah Skor Mapel TKA) / (5 &times; 800)) &times; 100</code>.
-             Jika memang terdapat kesalahan, Anda <strong>WAJIB mengunggah scan atau bukti hasil TKA</strong> pada kolom upload di bawah ini.
-           </div>`
-        : '';
-
-      box.style.display = 'block';
-      box.innerHTML = `
-        <div class="fw-bold text-danger mb-1"><i class="bi bi-folder-check me-1"></i>Dokumen Bukti Pendukung:</div>
-        <ul class="mb-0 ps-3">
-          ${checked.map(part => `<li><strong>${escapeHtml(part)}</strong>: ${escapeHtml(EVIDENCE_GUIDE[part] || 'Dokumen pendukung asli')}</li>`).join('')}
-        </ul>
-        ${tkaNoteHtml}`;
+      const mapping = [
+        { cbId: 'cb-wrong-biodata', boxId: 'upload-box-biodata' },
+        { cbId: 'cb-wrong-rapor', boxId: 'upload-box-rapor' },
+        { cbId: 'cb-wrong-tka', boxId: 'upload-box-tka' }
+      ];
+      mapping.forEach(item => {
+        const cb = document.getElementById(item.cbId);
+        const box = document.getElementById(item.boxId);
+        if (cb && box) {
+          box.style.display = cb.checked ? 'block' : 'none';
+        }
+      });
     }
 
-    function sendStudentVerificationWithOptionalFile(isAllCorrect, wrongParts, notes, fileInputId) {
-      const fileInput = document.getElementById(fileInputId);
-      const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+    function readFileForVerificationUpload_(part, file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          try {
+            const dataUrl = String(evt.target.result || '');
+            const base64Data = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+            resolve({
+              part: part,
+              fileName: file.name,
+              mimeType: file.type || 'application/octet-stream',
+              base64Data: base64Data
+            });
+          } catch (err) {
+            reject(err);
+          }
+        };
+        reader.onerror = function() {
+          reject(new Error('File ' + file.name + ' tidak dapat dibaca oleh browser.'));
+        };
+        reader.readAsDataURL(file);
+      });
+    }
 
-      const submitToBackend = (fileName, mimeType, base64Data) => {
-        google.script.run
-          .withSuccessHandler(res => {
-            showLoading(false);
-            if (res && res.success) {
-              studentPortalCache = null;
-              notify(true, isAllCorrect ? 'Verifikasi Berhasil' : 'Laporan Terkirim', res.message || 'Data verifikasi berhasil disimpan.');
-              renderStudentView('murid_verifikasi', true);
-            } else {
-              notify(false, 'Verifikasi Gagal', res?.message || 'Gagal menyimpan verifikasi.');
-            }
-          })
-          .withFailureHandler(() => {
-            showLoading(false);
-            notify(false, 'Koneksi Gagal', 'Tidak dapat terhubung ke server.');
-          })
-          .submitStudentVerification(user.nis, isAllCorrect, wrongParts, notes, fileName, mimeType, base64Data);
-      };
-
+    function sendStudentVerificationWithFiles(isAllCorrect, wrongParts, notes, fileItems) {
       showLoading(true);
-      if (!file) {
-        submitToBackend('', '', '');
-        return;
-      }
+      const promises = (fileItems || []).map(item => readFileForVerificationUpload_(item.part, item.file));
 
-      const reader = new FileReader();
-      reader.onload = function(evt) {
-        try {
-          const dataUrl = String(evt.target.result || '');
-          const base64Data = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
-          submitToBackend(file.name, file.type || 'application/octet-stream', base64Data);
-        } catch (err) {
+      Promise.all(promises)
+        .then(uploadedFiles => {
+          google.script.run
+            .withSuccessHandler(res => {
+              showLoading(false);
+              if (res && res.success) {
+                studentPortalCache = null;
+                notify(true, isAllCorrect ? 'Verifikasi Berhasil' : 'Laporan Terkirim', res.message || 'Data verifikasi berhasil disimpan.');
+                renderStudentView('murid_verifikasi', true);
+              } else {
+                notify(false, 'Verifikasi Gagal', res?.message || 'Gagal menyimpan verifikasi.');
+              }
+            })
+            .withFailureHandler(() => {
+              showLoading(false);
+              notify(false, 'Koneksi Gagal', 'Tidak dapat terhubung ke server.');
+            })
+            .submitStudentVerification(user.nis, isAllCorrect, wrongParts, notes, uploadedFiles);
+        })
+        .catch(err => {
           showLoading(false);
-          notify(false, 'Gagal Membaca File', err.message);
-        }
-      };
-      reader.onerror = function() {
-        showLoading(false);
-        notify(false, 'Gagal Membaca File', 'File tidak dapat dibaca oleh browser.');
-      };
-      reader.readAsDataURL(file);
+          notify(false, 'Gagal Membaca File', err?.message || 'Terjadi kesalahan saat membaca file bukti.');
+        });
     }
 
     function handleStudentConfirmAllCorrect() {
@@ -1348,47 +1377,73 @@
         return notify(false, 'Ukuran File Terlalu Besar', 'Maksimal ukuran file adalah 4 MB. Silakan kompres file Anda terlebih dahulu.');
       }
 
+      const fileItems = file ? [{ part: 'Umum', file: file }] : [];
       const fileNote = file ? `<br><br>File bukti yang akan diunggah: <strong>${escapeHtml(file.name)}</strong>` : '';
       openActionConfirmModal(
         'Konfirmasi Semua Data Benar',
         'Apakah Anda sudah memeriksa <strong>Biodata, Nilai Rapor (Sem 1–5), dan Skor TKA</strong> Anda dan memastikan seluruhnya sudah benar?' + fileNote,
         'Ya, Semua Data Benar',
         'btn-success',
-        () => sendStudentVerificationWithOptionalFile(true, [], '', 'ver-ok-file-input')
+        () => sendStudentVerificationWithFiles(true, [], '', fileItems)
       );
     }
 
     function handleStudentReportError() {
       const checked = Array.from(document.querySelectorAll('.ver-wrong-cb:checked')).map(el => el.value);
       const notes = (document.getElementById('ver-notes-input')?.value || '').trim();
-      const fileInput = document.getElementById('ver-error-file-input');
-      const file = fileInput && fileInput.files ? fileInput.files[0] : null;
 
       if (checked.length === 0) {
         return notify(false, 'Pilih Bagian yang Salah', 'Centang minimal satu bagian data yang salah (Biodata, Nilai Rapor, atau Skor TKA).');
       }
-      if (checked.includes('Skor TKA') && !file) {
-        return notify(
-          false,
-          'Bukti Hasil TKA Wajib Diunggah',
-          'Karena Anda melaporkan kesalahan pada Skor TKA, Anda WAJIB mengunggah scan atau bukti hasil TKA terlebih dahulu.'
-        );
-      }
-      if (file && file.size > 4 * 1024 * 1024) {
-        return notify(false, 'Ukuran File Terlalu Besar', 'Maksimal ukuran file adalah 4 MB. Silakan kompres file Anda terlebih dahulu.');
+
+      const inputMap = {
+        'Biodata': document.getElementById('ver-file-biodata'),
+        'Nilai Rapor': document.getElementById('ver-file-rapor'),
+        'Skor TKA': document.getElementById('ver-file-tka')
+      };
+
+      const fileItems = [];
+      for (let i = 0; i < checked.length; i++) {
+        const part = checked[i];
+        const inputEl = inputMap[part];
+        const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+        const hasExisting = inputEl && inputEl.dataset.hasExisting === '1';
+
+        if (part === 'Skor TKA' && !file && !hasExisting) {
+          return notify(
+            false,
+            'Bukti Hasil TKA Wajib Diunggah',
+            'Karena Anda melaporkan kesalahan pada Skor TKA, Anda WAJIB mengunggah scan atau bukti hasil TKA pada kolom upload di bawah pilihan Skor TKA.'
+          );
+        }
+
+        if (file) {
+          if (file.size > 4 * 1024 * 1024) {
+            return notify(
+              false,
+              'Ukuran File Terlalu Besar',
+              `File bukti ${part} (${file.name}) melebihi 4 MB. Silakan kompres file Anda terlebih dahulu.`
+            );
+          }
+          fileItems.push({ part: part, file: file });
+        }
       }
 
-      const buktiListHtml = checked.map(p => `<li><strong>${escapeHtml(p)}</strong> &rarr; ${escapeHtml(EVIDENCE_GUIDE[p] || '')}</li>`).join('');
-      const fileNote = file
-        ? `<div class="mt-2">File bukti yang diunggah: <strong>${escapeHtml(file.name)}</strong></div>`
-        : `<div class="mt-2 text-muted"><em>(Tidak ada file baru yang dipilih — Anda tetap dapat membawa dokumen asli ke Operator)</em></div>`;
+      const buktiListHtml = checked.map(part => {
+        const uploaded = fileItems.find(f => f.part === part);
+        const hasExisting = inputMap[part] && inputMap[part].dataset.hasExisting === '1';
+        let fileStatus = '<span class="text-muted">(tidak mengunggah file baru)</span>';
+        if (uploaded) fileStatus = `<strong class="text-success">File: ${escapeHtml(uploaded.file.name)}</strong>`;
+        else if (hasExisting) fileStatus = '<span class="text-success">(menggunakan file bukti sebelumnya)</span>';
+        return `<li><strong>${escapeHtml(part)}</strong> &rarr; ${escapeHtml(EVIDENCE_GUIDE[part] || '')}<br><small>${fileStatus}</small></li>`;
+      }).join('');
 
       openActionConfirmModal(
         'Kirim Laporan Kesalahan Data',
-        `Anda melaporkan kesalahan pada: <strong>${escapeHtml(checked.join(', '))}</strong>.${fileNote}<br>Dokumen bukti pendukung:<ul class="mt-2 mb-0 ps-3">${buktiListHtml}</ul>`,
+        `Anda melaporkan kesalahan pada: <strong>${escapeHtml(checked.join(', '))}</strong>.<ul class="mt-2 mb-0 ps-3">${buktiListHtml}</ul>`,
         'Kirim Laporan',
         'btn-danger',
-        () => sendStudentVerificationWithOptionalFile(false, checked, notes, 'ver-error-file-input')
+        () => sendStudentVerificationWithFiles(false, checked, notes, fileItems)
       );
     }
     
@@ -1514,9 +1569,16 @@
                 <td class="small">${escapeHtml(buktiText)}</td>
                 <td class="small">${escapeHtml(item.catatan)}</td>
                 <td class="text-center">
-                  ${item.linkBukti
-                    ? `<a href="${escapeHtml(item.linkBukti)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm py-0 px-2" title="${escapeHtml(item.namaFile)}"><i class="bi bi-file-earmark-text me-1"></i>Lihat File</a>`
-                    : '<span class="text-muted">-</span>'}
+                  ${(() => {
+                    const links = [];
+                    if (item.linkBuktiBiodata) links.push(`<a href="${escapeHtml(item.linkBuktiBiodata)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm py-0 px-2"><i class="bi bi-person-vcard me-1"></i>Biodata</a>`);
+                    if (item.linkBuktiRapor) links.push(`<a href="${escapeHtml(item.linkBuktiRapor)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-success btn-sm py-0 px-2"><i class="bi bi-journal-text me-1"></i>Rapor</a>`);
+                    if (item.linkBuktiTka) links.push(`<a href="${escapeHtml(item.linkBuktiTka)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-danger btn-sm py-0 px-2"><i class="bi bi-file-earmark-check me-1"></i>TKA</a>`);
+                    if (links.length === 0 && item.linkBukti) {
+                      links.push(`<a href="${escapeHtml(item.linkBukti)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary btn-sm py-0 px-2" title="${escapeHtml(item.namaFile)}"><i class="bi bi-file-earmark-text me-1"></i>Lihat File</a>`);
+                    }
+                    return links.length > 0 ? `<div class="d-flex flex-wrap justify-content-center gap-1">${links.join('')}</div>` : '<span class="text-muted">-</span>';
+                  })()}
                 </td>
                 <td class="text-center small">${escapeHtml(item.waktu)}</td>
                 <td class="text-center">${tindakBadge}</td>
@@ -2331,7 +2393,7 @@
                 <div class="card p-4">
                   <h6 class="fw-bold text-primary mb-2"><i class="bi bi-info-circle me-2"></i>Alur Tahapan Seleksi E-Eligible</h6>
                   <ol class="small text-muted ps-3 mb-0">
-                    <li class="mb-1"><strong>Tahap 1 — Portal &amp; Verifikasi Data:</strong> Murid login, memeriksa biodata, nilai rapor, dan skor TKA, lalu mengonfirmasi <em>Semua Data Sudah Benar</em> atau melaporkan bagian yang salah beserta upload file bukti ke Operator.</li>
+                    <li class="mb-1"><strong>Tahap 1 — Portal &amp; Verifikasi Data:</strong> Murid login, memeriksa biodata, nilai rapor, dan skor TKA, lalu mengonfirmasi <em>Semua Data Sudah Benar</em> atau melaporkan bagian yang salah beserta upload file bukti masing-masing ke Operator.</li>
                     <li class="mb-1"><strong>Tahap 2 — Pengumuman Pra-Eligibel &amp; Pengunduran Diri:</strong> Setelah verifikasi &amp; perbaikan selesai, jalankan <em>Generate Ranking</em> lalu buka jadwal Pra-Eligibel. Murid yang masuk draft Eligibel dapat mengunggah Surat Pengunduran Diri pada interval waktu ini.</li>
                     <li class="mb-1"><strong>Tahap 3 — Pengumuman Eligibel Final:</strong> Jika ada pengunduran diri yang disetujui pada menu <em>Pengunduran Diri</em>, jalankan ulang <em>Generate Ranking</em>. Bila tidak ada pengunduran diri sampai batas waktu Pra-Eligibel, hasil Eligibel Final langsung diumumkan sesuai jadwalnya.</li>
                   </ol>
