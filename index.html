@@ -281,6 +281,8 @@
       })
     };
 
+    let authToken = '';
+
     function createRunObject(successCb, failureCb) {
       return new Proxy({}, {
         get: function(target, actionName) {
@@ -294,12 +296,20 @@
             fetch(GAS_API_URL, {
               method: 'POST',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({ action: actionName, args: args })
+              body: JSON.stringify({ action: actionName, args: args, token: authToken })
             })
             .then(res => res.json())
             .then(res => {
               if (res.status === 'success') {
                 if (successCb) successCb(res.data);
+              } else if (res.code === 'UNAUTHORIZED') {
+                showLoading(false);
+                authToken = '';
+                user = null;
+                studentPortalCache = null;
+                document.getElementById('login-page').style.display = 'flex';
+                document.getElementById('app-content').style.display = 'none';
+                notify(false, "Sesi Berakhir", res.message || "Sesi login Anda telah berakhir. Silakan login kembali.");
               } else {
                 if (failureCb) failureCb(new Error(res.message));
                 else console.error(res.message);
@@ -374,6 +384,7 @@
       google.script.run.withSuccessHandler(res => {
         showLoading(false);
         if (res.success) {
+          authToken = String(res.token || '');
           user = {
             ...res,
             role: String(res.role || '').trim().toLowerCase()
@@ -398,12 +409,21 @@
     }
 
     function handleLogout() {
+      const tokenToRevoke = authToken;
+      authToken = '';
       user = null;
       studentPortalCache = null;
       document.getElementById('username').value = '';
       document.getElementById('password').value = '';
       document.getElementById('login-page').style.display = 'flex';
       document.getElementById('app-content').style.display = 'none';
+      if (tokenToRevoke) {
+        fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'logoutUser', args: [], token: tokenToRevoke })
+        }).catch(() => {});
+      }
     }
 
     function buildMenu() {
@@ -2641,7 +2661,7 @@
                 <div class="card h-100 p-3">
                   <div class="d-flex align-items-center mb-2">
                     <div class="bg-primary-subtle text-primary p-2 rounded me-3"><i class="bi bi-people-fill"></i></div>
-                    <h6 class="mb-0 fw-bold">${k}</h6>
+                    <h6 class="mb-0 fw-bold">${escapeHtml(k)}</h6>
                   </div>
                   <div class="row text-center mt-2">
                     <div class="col-6 border-end">
@@ -2684,7 +2704,7 @@
         const rules = res.kelompokRules || {};
         const isRekap = (view === 'rekapnilai');
 
-        let headersHtml = res.headers.map(h => `<th class="text-center">${h}</th>`).join('');
+        let headersHtml = res.headers.map(h => `${escapeHtml(h)}`).join('');
         
         const rowsHtml = res.rows.map(r => {
             const kelompokSiswa = r[3]; 
@@ -2722,7 +2742,7 @@
                     cellStyle += "font-weight: 500;";
                 }
                 
-                return `<td style="${cellStyle}">${displayValue}</td>`;
+                return `<td style="${cellStyle}">${escapeHtml(displayValue)}</td>`;
             }).join('')}</tr>`;
         }).join('');
 
@@ -2845,13 +2865,13 @@
                   val = nMap[col.name] !== undefined ? nMap[col.name] : "";
               }
               if (col.name === 'SG' && !isNaN(val) && val !== "") val = parseFloat(val).toFixed(2);
-              return `<td style="text-align:${align}">${val}</td>`;
+              return `<td style="text-align:${align}">${escapeHtml(val)}</td>`;
             }).join('');
             
             return `<tr>${rowCols}</tr>`;
           }).join('');
 
-          let theadHtml = visibleHeaders.map(col => `<th>${col.name}</th>`).join('');
+          let theadHtml = visibleHeaders.map(col => `${escapeHtml(col.name)}`).join('');
 
           printHtml += `
             <div class="print-page-wrapper">
@@ -2918,10 +2938,29 @@
       }).getData('rekapnilai');
     }
 
+    function sanitizeExcelCellValue_(val) {
+      if (typeof val !== 'string') return val;
+      const trimmed = val.trim();
+      if (trimmed === '' || trimmed === '-' || /^-?\d+([.,]\d+)?$/.test(trimmed)) return val;
+      if (/^[\s\u0000-\u001F]*[=+\-@]/.test(val)) return "'" + trimmed;
+      return val;
+    }
+
     function exportToExcel(name) {
-        const table = document.getElementById('report-table');
-        const wb = XLSX.utils.table_to_book(table);
-        XLSX.writeFile(wb, `${name}_Export.xlsx`);
+      const table = document.getElementById('report-table');
+      if (!table) return;
+      const wb = XLSX.utils.table_to_book(table);
+      wb.SheetNames.forEach(sn => {
+        const ws = wb.Sheets[sn];
+        Object.keys(ws).forEach(addr => {
+          if (addr.startsWith('!')) return;
+          if (ws[addr] && typeof ws[addr].v === 'string') {
+            ws[addr].v = sanitizeExcelCellValue_(ws[addr].v);
+            ws[addr].t = 's';
+          }
+        });
+      });
+      XLSX.writeFile(wb, `${name}_Export.xlsx`);
     }
 
     function runRanking() {
@@ -3042,7 +3081,7 @@
         const isPrestasi = (view === 'prestasi');
         const resetRequests = Array.isArray(res.resetRequests) ? res.resetRequests : [];
 
-        let headersHtml = headers.map(h => `<th class="text-center">${h}</th>`).join('');
+        let headersHtml = headers.map(h => `${escapeHtml(h)}`).join('');
         if (isUsers) {
           headersHtml += `<th class="text-center action-col">Aksi</th>`;
         }
@@ -3098,8 +3137,8 @@
               <td 
                 ${isEditable ? 'contenteditable="true"' : ''}
                 class="${cellClass}"
-                data-header="${headerName}"
-              >${cellHtmlContent}</td>`;
+                data-header="${escapeHtml(headerName)}"
+              >${escapeHtml(cellHtmlContent)}</td>`;
           }).join('');
 
           if (isUsers) {
