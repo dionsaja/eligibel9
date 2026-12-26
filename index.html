@@ -2704,7 +2704,7 @@
         const rules = res.kelompokRules || {};
         const isRekap = (view === 'rekapnilai');
 
-        let headersHtml = res.headers.map(h => `${escapeHtml(h)}`).join('');
+        let headersHtml = res.headers.map(h => `<th class="text-center">${escapeHtml(h)}</th>`).join('');
         
         const rowsHtml = res.rows.map(r => {
             const kelompokSiswa = r[3]; 
@@ -2871,7 +2871,7 @@
             return `<tr>${rowCols}</tr>`;
           }).join('');
 
-          let theadHtml = visibleHeaders.map(col => `${escapeHtml(col.name)}`).join('');
+          let theadHtml = visibleHeaders.map(col => `<th>${escapeHtml(col.name)}</th>`).join('');
 
           printHtml += `
             <div class="print-page-wrapper">
@@ -3081,7 +3081,7 @@
         const isPrestasi = (view === 'prestasi');
         const resetRequests = Array.isArray(res.resetRequests) ? res.resetRequests : [];
 
-        let headersHtml = headers.map(h => `${escapeHtml(h)}`).join('');
+        let headersHtml = headers.map(h => `<th class="text-center">${escapeHtml(h)}</th>`).join('');
         if (isUsers) {
           headersHtml += `<th class="text-center action-col">Aksi</th>`;
         }
