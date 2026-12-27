@@ -442,6 +442,7 @@
           {id:'verifikasimurid', icon:'clipboard-check', label:'Verifikasi Murid'},
           {id:'pengundurandiri', icon:'file-earmark-x', label:'Pengunduran Diri'},
           {id:'aksesmurid', icon:'calendar-check', label:'Akses Murid'}
+          {id:'gantipassword', icon:'key', label:'Ganti Password'}
         ],
         operator: [
           {id:'dashboard', icon:'grid-1x2', label:'Dashboard'},
@@ -480,7 +481,7 @@
       // Tampilkan tombol cepat Ganti Password di footer sidebar khusus Murid & Operator
       const footerChangePwBtn = document.getElementById('btn-sidebar-change-password');
       if (footerChangePwBtn) {
-        footerChangePwBtn.style.display = (roleKey === 'murid' || roleKey === 'operator') ? 'block' : 'none';
+        footerChangePwBtn.style.display = ['admin', 'murid', 'operator'].includes(roleKey) ? 'block' : 'none';
       }
     }
 
@@ -1937,12 +1938,14 @@
     }
 
     function renderChangePasswordPage() {
-      if (!user || !['murid', 'operator'].includes(user.role)) {
-        notify(false, "Akses Ditolak", "Halaman ganti password ini ditujukan untuk Murid dan Operator.");
+      if (!user || !['admin', 'murid', 'operator'].includes(user.role)) {
+        notify(false, "Akses Ditolak", "Silakan login terlebih dahulu.");
         return navigate('dashboard');
       }
 
       const accountId = user.role === 'murid' ? user.nis : user.username;
+      const isAdmin = user.role === 'admin';
+      const minLen = isAdmin ? 8 : 4;
       const defaultHint = user.role === 'murid' ? 'NIS Anda' : '912345*#';
 
       document.getElementById('view-container').innerHTML = `
@@ -1968,7 +1971,7 @@
               <div class="mb-3">
                 <label for="cp-new-password" class="form-label small fw-bold">Password Baru</label>
                 <div class="input-group">
-                  <input type="password" id="cp-new-password" class="form-control" placeholder="Minimal 4 karakter">
+                  <input type="password" id="cp-new-password" class="form-control" placeholder="Minimal ${minLen} karakter${isAdmin ? ' (kombinasi huruf, angka & simbol)' : ''}">
                   <button class="btn btn-outline-secondary" type="button" onclick="togglePasswordField('cp-new-password', this)">
                     <i class="bi bi-eye"></i>
                   </button>
@@ -1989,15 +1992,22 @@
                 <i class="bi bi-check2-circle me-2"></i>SIMPAN PASSWORD BARU
               </button>
 
-              <div class="alert alert-light border mt-4 mb-0 small">
-                <div class="fw-bold text-dark mb-1"><i class="bi bi-question-circle me-1 text-warning"></i>Lupa Password Lama?</div>
-                <div class="text-muted mb-2">
-                  Jika Anda lupa password lama, ajukan permintaan reset ke Admin. Password akan dikembalikan ke default (<strong>${escapeHtml(defaultHint)}</strong>).
+              ${!isAdmin ? `
+                <div class="alert alert-light border mt-4 mb-0 small">
+                  <div class="fw-bold text-dark mb-1"><i class="bi bi-question-circle me-1 text-warning"></i>Lupa Password Lama?</div>
+                  <div class="text-muted mb-2">
+                    Jika Anda lupa password lama, ajukan permintaan reset ke Admin. Password akan dikembalikan ke default (<strong>${escapeHtml(defaultHint)}</strong>).
+                  </div>
+                  <button type="button" class="btn btn-outline-warning text-dark btn-sm fw-semibold" onclick="openForgotPasswordModal('${escapeHtml(accountId)}')">
+                    <i class="bi bi-send me-1"></i> Ajukan Reset Password ke Admin
+                  </button>
                 </div>
-                <button type="button" class="btn btn-outline-warning text-dark btn-sm fw-semibold" onclick="openForgotPasswordModal('${escapeHtml(accountId)}')">
-                  <i class="bi bi-send me-1"></i> Ajukan Reset Password ke Admin
-                </button>
-              </div>
+              ` : `
+                <div class="alert alert-info border mt-4 mb-0 small">
+                  <i class="bi bi-shield-lock-fill me-1"></i>
+                  Password akun Admin wajib minimal <strong>8 karakter</strong> dan disimpan dalam bentuk terenkripsi (<strong>SHA-256 + Salt</strong>).
+                </div>
+              `}
             </div>
           </div>
         </div>
@@ -2008,12 +2018,13 @@
       const oldPw = (document.getElementById('cp-old-password')?.value || '').trim();
       const newPw = (document.getElementById('cp-new-password')?.value || '').trim();
       const confirmPw = (document.getElementById('cp-confirm-password')?.value || '').trim();
+      const minLen = user && user.role === 'admin' ? 8 : 4;
 
       if (!oldPw || !newPw || !confirmPw) {
         return notify(false, "Data Belum Lengkap", "Lengkapi password lama, password baru, dan konfirmasi password baru.");
       }
-      if (newPw.length < 4) {
-        return notify(false, "Password Terlalu Pendek", "Password baru minimal terdiri dari 4 karakter.");
+      if (newPw.length < minLen) {
+        return notify(false, "Password Terlalu Pendek", `Password baru minimal terdiri dari ${minLen} karakter.`);
       }
       if (newPw !== confirmPw) {
         return notify(false, "Konfirmasi Tidak Cocok", "Password baru dan konfirmasi password baru tidak sama.");
@@ -2033,7 +2044,7 @@
             notify(false, "Gagal Ganti Password", res?.message || "Password lama salah atau terjadi kesalahan.");
           }
         })
-        .withFailureHandler(err => {
+        .withFailureHandler(() => {
           showLoading(false);
           notify(false, "Koneksi Gagal", "Tidak dapat terhubung ke server untuk mengganti password.");
         })
