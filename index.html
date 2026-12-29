@@ -790,14 +790,24 @@
                   <div class="d-flex align-items-center mb-3">
                     <div class="bg-warning-subtle text-warning p-3 rounded-circle me-3"><i class="bi bi-trophy fs-4"></i></div>
                     <div>
-                      <h5 class="fw-bold mb-0">Nilai Prestasi</h5>
-                      <small class="text-muted">Bobot Prestasi: ${escapeHtml(bobot.prestasi)}%</small>
+                      <h5 class="fw-bold mb-0">Skor Prestasi (SP)</h5>
+                      <small class="text-muted">Bobot di Skor Gabungan: ${escapeHtml(bobot.prestasi)}%</small>
                     </div>
                   </div>
                   <div class="display-5 fw-bold text-warning my-2">${escapeHtml(spDisplay)}</div>
-                  <div class="small text-muted">Skor prestasi akademik/non-akademik yang telah diverifikasi sekolah.</div>
+                  <div class="border-top pt-2 mt-2 small">
+                    <div class="d-flex justify-content-between mb-1">
+                      <span class="text-muted">Prestasi Akademik (Bobot ${escapeHtml(bobot.prestasiAkademik ?? 60)}%)</span>
+                      <strong>${escapeHtml(data.prestasi?.akademik !== null && data.prestasi?.akademik !== undefined ? data.prestasi.akademik : '-')}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                      <span class="text-muted">Prestasi Non Akademik (Bobot ${escapeHtml(bobot.prestasiNonAkademik ?? 40)}%)</span>
+                      <strong>${escapeHtml(data.prestasi?.nonAkademik !== null && data.prestasi?.nonAkademik !== undefined ? data.prestasi.nonAkademik : '-')}</strong>
+                    </div>
+                  </div>
                 </div>
               </div>
+
             </div>
 
             <div class="card p-4">
@@ -3044,6 +3054,38 @@
         .filter(rowData => rowData[0] !== ""); // Lewati baris yang kolom pertamanya kosong
       
       if (data.length === 0) return notify(false, "Peringatan", "Tidak ada data untuk disimpan.");
+if (view === 'bobot') {
+        const bRow = data[0] || [];
+        const bPres = parseInputScore_(bRow[0]);
+        const bRap = parseInputScore_(bRow[1]);
+        const bTka = parseInputScore_(bRow[2]);
+        const bPresAk = parseInputScore_(bRow[3]);
+        const bPresNonAk = parseInputScore_(bRow[4]);
+
+        if ([bPres, bRap, bTka, bPresAk, bPresNonAk].some(v => isNaN(v) || v < 0 || v > 100)) {
+          return notify(false, "Bobot Tidak Valid", "Semua kolom bobot harus diisi angka pada rentang 0 sampai 100.");
+        }
+        if (Math.abs((bPres + bRap + bTka) - 100) > 0.01) {
+          return notify(false, "Total Bobot Utama Harus 100%", `Bobot Prestasi (${bPres}\%) + Bobot Rapor (${bRap}%) + Bobot TKA (${bTka}\%) =${bPres + bRap + bTka}%. Harus berjumlah 100%.`);
+        }
+        if (Math.abs((bPresAk + bPresNonAk) - 100) > 0.01) {
+          return notify(false, "Total Bobot Prestasi Harus 100%", `Bobot Prestasi Akademik (${bPresAk}%) + Bobot Prestasi Non Akademik (${bPresNonAk}\%) =${bPresAk + bPresNonAk}%. Harus berjumlah 100%.`);
+        }
+      }
+
+      if (view === 'prestasi') {
+        for (let i = 0; i < data.length; i++) {
+          const nis = data[i][0];
+          const ak = parseInputScore_(data[i][4]);
+          const nonAk = parseInputScore_(data[i][5]);
+          if (isNaN(ak) || ak < 0 || ak > 100) {
+            return notify(false, "Nilai Tidak Valid", `Skor Prestasi Akademik pada NIS ${nis} harus berada pada skala 0 sampai 100.`);
+          }
+          if (isNaN(nonAk) || nonAk < 0 || nonAk > 100) {
+            return notify(false, "Nilai Tidak Valid", `Skor Prestasi Non Akademik pada NIS ${nis} harus berada pada skala 0 sampai 100.`);
+          }
+        }
+      }
 
       showLoading(true);
       google.script.run
@@ -3063,6 +3105,45 @@
           notify(false, "Koneksi / Server Gagal", "Tidak dapat menyimpan data ke server." + detail);
         })
         .saveBulkData(view, data);
+    }
+
+    let activeBobotPrestasi = { akademik: 60, nonAkademik: 40 };
+
+    function parseInputScore_(val) {
+      const s = String(val === null || val === undefined ? '' : val).trim().replace(',', '.');
+      if (s === '') return 0;
+      const n = Number(s);
+      return isNaN(n) ? NaN : n;
+    }
+
+    function recalcPrestasiRow(cellOrRow) {
+      const tr = cellOrRow && cellOrRow.tagName === 'TR' ? cellOrRow : cellOrRow?.closest('tr');
+      if (!tr || tr.cells.length < 7) return;
+
+      const akCell = tr.cells[4];
+      const nonAkCell = tr.cells[5];
+      const totalCell = tr.cells[6];
+
+      const ak = parseInputScore_(akCell.innerText);
+      const nonAk = parseInputScore_(nonAkCell.innerText);
+
+      const akValid = !isNaN(ak) && ak >= 0 && ak <= 100;
+      const nonAkValid = !isNaN(nonAk) && nonAk >= 0 && nonAk <= 100;
+
+      akCell.classList.toggle('table-danger', !akValid);
+      nonAkCell.classList.toggle('table-danger', !nonAkValid);
+
+      if (!akValid || !nonAkValid) {
+        totalCell.innerText = 'Error (0-100)';
+        totalCell.classList.add('text-danger');
+        totalCell.classList.remove('text-primary');
+        return;
+      }
+
+      const skor = (ak * (activeBobotPrestasi.akademik / 100)) + (nonAk * (activeBobotPrestasi.nonAkademik / 100));
+      totalCell.innerText = Number(skor.toFixed(2));
+      totalCell.classList.remove('text-danger');
+      totalCell.classList.add('text-primary');
     }
 
     function renderCRUDTable(view) {
@@ -3090,6 +3171,9 @@
         const isNilai = view.startsWith('nilai');
         const isTka = (view === 'tka');
         const isPrestasi = (view === 'prestasi');
+        if (isPrestasi && res.bobotPrestasi) {
+          activeBobotPrestasi = res.bobotPrestasi;
+        }
         const resetRequests = Array.isArray(res.resetRequests) ? res.resetRequests : [];
 
         let headersHtml = headers.map(h => `<th class="text-center">${escapeHtml(h)}</th>`).join('');
@@ -3117,10 +3201,16 @@
             let cellClass = "cell-editable";
             let cellHtmlContent = cell !== undefined && cell !== null ? cell : '';
 
-            // Aturan 1: Kolom Informasi Dasar Siswa (Terkunci)
+            / Aturan 1: Kolom Informasi Dasar Siswa (Terkunci)
             if ((isNilai || isTka || isPrestasi) && colIndex < 4) {
               isEditable = false;
               cellClass = "cell-disabled";
+            }
+
+            // Aturan 1b: Kolom Skor Prestasi dihitung otomatis oleh sistem
+            if (isPrestasi && (colIndex === 6 || String(headerName).trim().toLowerCase() === 'skor prestasi')) {
+              isEditable = false;
+              cellClass = "cell-disabled fw-bold text-primary text-center";
             }
 
             // Aturan 2: Kolom Mapel pada Halaman Nilai
@@ -3144,9 +3234,13 @@
               }
             }
 
+            const livePrestasiHandler = (isPrestasi && (colIndex === 4 || colIndex === 5))
+              ? ' oninput="recalcPrestasiRow(this)"'
+              : '';
+
             return `
               <td 
-                ${isEditable ? 'contenteditable="true"' : ''}
+                ${isEditable ? 'contenteditable="true"' : ''}${livePrestasiHandler}
                 class="${cellClass}"
                 data-header="${escapeHtml(headerName)}"
               >${escapeHtml(cellHtmlContent)}</td>`;
@@ -3258,6 +3352,25 @@
             </div>
           `;
         }
+let extraInfoBanner = '';
+        if (isPrestasi) {
+          extraInfoBanner = `
+            <div class="alert alert-info py-2 px-3 small mb-3">
+              <i class="bi bi-calculator me-1"></i>
+              <strong>Aturan Input Prestasi:</strong> Operator menginput <strong>Prestasi Akademik</strong> dan <strong>Prestasi Non Akademik</strong> dengan skala <strong>0 s.d. 100</strong>.
+              Kolom <strong>Skor Prestasi</strong> dihitung otomatis dengan bobot aktif:
+              <strong>Akademik ${escapeHtml(activeBobotPrestasi.akademik)}%</strong> + <strong>Non Akademik ${escapeHtml(activeBobotPrestasi.nonAkademik)}%</strong>.
+            </div>`;
+        } else if (view === 'bobot') {
+          extraInfoBanner = `
+            <div class="alert alert-info py-2 px-3 small mb-3">
+              <i class="bi bi-sliders me-1"></i>
+              <strong>Aturan Seting Bobot:</strong>
+              Total <strong>Bobot Prestasi + Bobot Rapor + Bobot TKA</strong> harus <strong>100%</strong>, dan
+              Total <strong>Bobot Prestasi Akademik + Bobot Prestasi Non Akademik</strong> juga harus <strong>100%</strong>.
+              Saat disimpan, seluruh <em>Skor Prestasi</em> siswa otomatis dihitung ulang.
+            </div>`;
+        }
 
         document.getElementById('view-container').innerHTML = `
           ${usersResetPanelHtml}
@@ -3272,6 +3385,7 @@
                 <button class="btn btn-outline-success btn-sm" onclick="triggerImport()"><i class="bi bi-file-earmark-excel"></i> IMPORT</button>
               </div>
             </div>
+            ${extraInfoBanner}
             <div class="table-responsive">
               <table id="crud-table" data-hidden-pw-idx="${hiddenPasswordIdx}" class="table table-sm table-bordered align-middle" style="font-size: 0.85rem;">
                 <thead><tr>${headersHtml}</tr></thead>
@@ -3400,7 +3514,9 @@
           addedCount++;
         }
       });
-      
+      if (currentView === 'prestasi') {
+        Array.from(tbody.querySelectorAll('tr')).forEach(tr => recalcPrestasiRow(tr));
+      }
       notify(true, "Berhasil", `Import Selesai: ${replacedCount} data diperbarui, ${addedCount} data baru ditambahkan. Klik SIMPAN untuk memproses ke sistem.`);
     }
   </script>
