@@ -3201,7 +3201,7 @@ if (view === 'bobot') {
             let cellClass = "cell-editable";
             let cellHtmlContent = cell !== undefined && cell !== null ? cell : '';
 
-            / Aturan 1: Kolom Informasi Dasar Siswa (Terkunci)
+            // Aturan 1: Kolom Informasi Dasar Siswa (Terkunci)
             if ((isNilai || isTka || isPrestasi) && colIndex < 4) {
               isEditable = false;
               cellClass = "cell-disabled";
