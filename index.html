@@ -254,6 +254,66 @@
     </div>
   </div>
 
+  <!-- Modal Pengaturan Cetak Peringkat Global -->
+  <div class="modal fade" id="globalPrintModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+          <h5 class="fw-bold mb-0"><i class="bi bi-printer-fill text-primary me-2"></i>Opsi Cetak Peringkat Global</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-bold text-dark">1. Pilihan Tampilan Nilai</label>
+          <div class="form-check mb-1">
+            <input class="form-check-input" type="radio" name="global-print-score-opt" id="global-print-opt-1" value="1" checked>
+            <label class="form-check-label small" for="global-print-opt-1">
+              Opsi 1: Tampilkan <strong>SG</strong> Saja
+            </label>
+          </div>
+          <div class="form-check mb-1">
+            <input class="form-check-input" type="radio" name="global-print-score-opt" id="global-print-opt-2" value="2">
+            <label class="form-check-label small" for="global-print-opt-2">
+              Opsi 2: Tampilkan <strong>SR, STKA, SK, SG</strong>
+            </label>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="global-print-score-opt" id="global-print-opt-3" value="3">
+            <label class="form-check-label small" for="global-print-opt-3">
+              Opsi 3: <strong>Tanpa Nilai</strong>
+            </label>
+          </div>
+        </div>
+
+        <div class="mb-4 p-3 rounded bg-light border">
+          <label class="form-label small fw-bold text-dark mb-2">2. Kolom Tambahan yang Ditampilkan</label>
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" id="print-global-show-kelas" checked>
+            <label class="form-check-label small" for="print-global-show-kelas">
+              Tampilkan Kolom <strong>Kelas</strong>
+            </label>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="print-global-show-hasil" checked>
+            <label class="form-check-label small" for="print-global-show-hasil">
+              Tampilkan Kolom <strong>Hasil</strong>
+            </label>
+          </div>
+          <div class="form-text mt-2" style="font-size: 0.75rem;">
+            Hilangkan tanda centang jika kolom <strong>Kelas</strong> atau <strong>Hasil</strong> tidak ingin ikut dicetak.
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+          <button type="button" class="btn btn-primary btn-sm fw-bold px-3" onclick="confirmGlobalPrint()">
+            <i class="bi bi-printer me-1"></i> Cetak Sekarang
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
   <script>
@@ -328,6 +388,7 @@
     let user = null;
     let currentView = '';
     let studentPortalCache = null;
+    let lastReportRes = null;
     let pendingResetTarget = { username: '', role: '' };
     let pendingActionConfirmCallback = null;
     let verificationMonitorItems = [];
@@ -341,6 +402,7 @@
     const forgotPasswordModal = new bootstrap.Modal(document.getElementById('forgotPasswordModal'));
     const confirmResetModal = new bootstrap.Modal(document.getElementById('confirmResetModal'));
     const actionConfirmModal = new bootstrap.Modal(document.getElementById('actionConfirmModal'));
+    const globalPrintModal = new bootstrap.Modal(document.getElementById('globalPrintModal'));
 
     function openActionConfirmModal(title, htmlMessage, okLabel, okBtnClass, onConfirm) {
       document.getElementById('action-confirm-title').innerText = title;
@@ -478,7 +540,7 @@
         </a>
       `).join('');
 
-      // Tampilkan tombol cepat Ganti Password di footer sidebar khusus Murid & Operator
+      // Tampilkan tombol cepat Ganti Password di footer sidebar khusus Admin, Murid & Operator
       const footerChangePwBtn = document.getElementById('btn-sidebar-change-password');
       if (footerChangePwBtn) {
         footerChangePwBtn.style.display = ['admin', 'murid', 'operator'].includes(roleKey) ? 'block' : 'none';
@@ -2716,12 +2778,33 @@
         .getDashboardData();
     }
 
+    function openGlobalPrintModal() {
+      if (!lastReportRes) {
+        return notify(false, "Data Belum Siap", "Silakan muat ulang halaman Peringkat Global terlebih dahulu.");
+      }
+      globalPrintModal.show();
+    }
+
+    function confirmGlobalPrint() {
+      if (!lastReportRes) {
+        return notify(false, "Data Belum Siap", "Silakan muat ulang halaman Peringkat Global terlebih dahulu.");
+      }
+      const optionEl = document.querySelector('input[name="global-print-score-opt"]:checked');
+      const option = optionEl ? parseInt(optionEl.value, 10) : 1;
+      const showKelas = document.getElementById('print-global-show-kelas')?.checked ?? true;
+      const showHasil = document.getElementById('print-global-show-hasil')?.checked ?? true;
+
+      globalPrintModal.hide();
+      prepareAndPrint(lastReportRes, option, { showKelas, showHasil });
+    }
+
     function renderReportTable(view) {
       showLoading(true);
       const targetSheet = (view === 'rekapnilai') ? 'rekapnilai' : view;
       
       google.script.run.withSuccessHandler(res => {
         showLoading(false);
+        lastReportRes = res;
         const rules = res.kelompokRules || {};
         const isRekap = (view === 'rekapnilai');
 
@@ -2767,25 +2850,37 @@
             }).join('')}</tr>`;
         }).join('');
 
+        let printControlsHtml = '';
+        if (view === 'peringkatglobal') {
+          printControlsHtml = `
+            <button class="btn btn-primary btn-sm fw-bold" type="button" onclick="openGlobalPrintModal()">
+              <i class="bi bi-printer"></i> CETAK
+            </button>
+            <button class="btn btn-warning btn-sm fw-bold" onclick="runRanking()">GENERATE RANKING</button>
+          `;
+        } else if (view === 'peringkatlokal') {
+          printControlsHtml = `
+            <div class="dropdown d-inline-block">
+              <button class="btn btn-primary btn-sm fw-bold dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                <i class="bi bi-printer"></i> CETAK
+              </button>
+              <ul class="dropdown-menu">
+                <li><a class="dropdown-item" href="#" onclick='prepareAndPrint(lastReportRes, 1)'>Opsi 1: Tampilkan SG Saja</a></li>
+                <li><a class="dropdown-item" href="#" onclick='prepareAndPrint(lastReportRes, 2)'>Opsi 2: Tampilkan SR, STKA, SK, SG</a></li>
+                <li><a class="dropdown-item" href="#" onclick='prepareAndPrint(lastReportRes, 3)'>Opsi 3: Tanpa Nilai</a></li>
+              </ul>
+            </div>
+            <button class="btn btn-warning btn-sm fw-bold" onclick="runRanking()">GENERATE RANKING</button>
+          `;
+        }
+
         document.getElementById('view-container').innerHTML = `
           <div class="card p-3">
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 no-print">
               <h5 class="fw-bold mb-3 mb-md-0">${view.toUpperCase()}</h5>
               <div class="d-flex gap-2 flex-wrap">
                   <button class="btn btn-outline-dark btn-sm" onclick="exportToExcel('${view}')"><i class="bi bi-file-earmark-spreadsheet"></i> EXPORT EXCEL</button>
-                  ${(view === 'peringkatlokal' || view === 'peringkatglobal') ? `
-                    <div class="dropdown d-inline-block">
-                      <button class="btn btn-primary btn-sm fw-bold dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                        <i class="bi bi-printer"></i> CETAK
-                      </button>
-                      <ul class="dropdown-menu">
-                        <li><a class="dropdown-item" href="#" onclick='prepareAndPrint(${JSON.stringify(res).replace(/'/g, "&apos;")}, 1)'>Opsi 1: Tampilkan SG Saja</a></li>
-                        <li><a class="dropdown-item" href="#" onclick='prepareAndPrint(${JSON.stringify(res).replace(/'/g, "&apos;")}, 2)'>Opsi 2: Tampilkan SR, STKA, SK, SG</a></li>
-                        <li><a class="dropdown-item" href="#" onclick='prepareAndPrint(${JSON.stringify(res).replace(/'/g, "&apos;")}, 3)'>Opsi 3: Tanpa Nilai</a></li>
-                      </ul>
-                    </div>
-                    <button class="btn btn-warning btn-sm fw-bold" onclick="runRanking()">GENERATE RANKING</button>
-                  ` : ''}
+                  ${printControlsHtml}
               </div>
             </div>
             <div class="table-responsive">
@@ -2798,7 +2893,7 @@
       }).getData(targetSheet);
     }
     
-    function prepareAndPrint(res, option) {
+    function prepareAndPrint(res, option, printOpts = {}) {
       showLoading(true);
       
       // Ambil data Rekap Nilai untuk ditarik nilainya (SR, SP, STKA, SG, SK)
@@ -2810,6 +2905,9 @@
         const rows = res.rows;
         
         const isGlobal = currentView === 'peringkatglobal';
+        const showKelas = isGlobal ? (printOpts.showKelas !== false) : true;
+        const showHasil = isGlobal ? (printOpts.showHasil !== false) : true;
+
         const idxKelompok = headers.indexOf('Kelompok');
         const idxPeringkat = headers.indexOf(isGlobal ? 'Peringkat Global' : 'Peringkat');
         const idxNis = headers.indexOf('NIS');
@@ -2847,21 +2945,24 @@
         let printHtml = "";
         
         // Tentukan Kolom yang akan dicetak
-        // Kolom standar dari tabel peringkat (tanpa kesediaan)
+        // Kolom standar dari tabel peringkat (tanpa kesediaan; untuk global bisa pilih Kelas & Hasil)
         let visibleHeaders = [];
         headers.forEach((h, i) => {
-           if (h !== 'Kesediaan' && (!isGlobal || h !== 'Peringkat Lokal')) {
-               visibleHeaders.push({name: h, index: i, type: 'standard'});
-           }
+           if (h === 'Kesediaan') return;
+           if (isGlobal && h === 'Peringkat Lokal') return;
+           if (isGlobal && h === 'Kelas' && !showKelas) return;
+           if (isGlobal && h === 'Hasil' && !showHasil) return;
+           visibleHeaders.push({name: h, index: i, type: 'standard'});
         });
 
-        // Sisipkan kolom nilai tergantung Opsi
+        // Sisipkan kolom nilai tergantung Opsi (tepat sebelum kolom Hasil jika ditampilkan, atau di akhir jika tidak)
+        const hasilPos = visibleHeaders.findIndex(col => col.name === 'Hasil');
+        const insertPos = hasilPos !== -1 ? hasilPos : visibleHeaders.length;
+
         if (option === 1) {
-            // Sisipkan SG sebelum kolom Hasil
-            visibleHeaders.splice(visibleHeaders.length - 1, 0, {name: 'SG', type: 'nilai'});
+            visibleHeaders.splice(insertPos, 0, {name: 'SG', type: 'nilai'});
         } else if (option === 2) {
-            // Sisipkan SR, STKA, SK, SG sebelum kolom Hasil
-            visibleHeaders.splice(visibleHeaders.length - 1, 0, 
+            visibleHeaders.splice(insertPos, 0, 
                {name: 'SR', type: 'nilai'},
                {name: 'STKA', type: 'nilai'},
                {name: 'SK', type: 'nilai'},
@@ -3054,7 +3155,8 @@
         .filter(rowData => rowData[0] !== ""); // Lewati baris yang kolom pertamanya kosong
       
       if (data.length === 0) return notify(false, "Peringatan", "Tidak ada data untuk disimpan.");
-if (view === 'bobot') {
+
+      if (view === 'bobot') {
         const bRow = data[0] || [];
         const bPres = parseInputScore_(bRow[0]);
         const bRap = parseInputScore_(bRow[1]);
@@ -3066,10 +3168,10 @@ if (view === 'bobot') {
           return notify(false, "Bobot Tidak Valid", "Semua kolom bobot harus diisi angka pada rentang 0 sampai 100.");
         }
         if (Math.abs((bPres + bRap + bTka) - 100) > 0.01) {
-          return notify(false, "Total Bobot Utama Harus 100%", `Bobot Prestasi (${bPres}\%) + Bobot Rapor (${bRap}%) + Bobot TKA (${bTka}\%) =${bPres + bRap + bTka}%. Harus berjumlah 100%.`);
+          return notify(false, "Total Bobot Utama Harus 100%", `Bobot Prestasi (${bPres}%) + Bobot Rapor (${bRap}%) + Bobot TKA (${bTka}%) = ${bPres + bRap + bTka}%. Harus berjumlah 100%.`);
         }
         if (Math.abs((bPresAk + bPresNonAk) - 100) > 0.01) {
-          return notify(false, "Total Bobot Prestasi Harus 100%", `Bobot Prestasi Akademik (${bPresAk}%) + Bobot Prestasi Non Akademik (${bPresNonAk}\%) =${bPresAk + bPresNonAk}%. Harus berjumlah 100%.`);
+          return notify(false, "Total Bobot Prestasi Harus 100%", `Bobot Prestasi Akademik (${bPresAk}%) + Bobot Prestasi Non Akademik (${bPresNonAk}%) = ${bPresAk + bPresNonAk}%. Harus berjumlah 100%.`);
         }
       }
 
@@ -3352,7 +3454,8 @@ if (view === 'bobot') {
             </div>
           `;
         }
-let extraInfoBanner = '';
+
+        let extraInfoBanner = '';
         if (isPrestasi) {
           extraInfoBanner = `
             <div class="alert alert-info py-2 px-3 small mb-3">
