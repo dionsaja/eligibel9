@@ -254,6 +254,53 @@
     </div>
   </div>
 
+  <!-- Modal Tanggapan Verifikasi Murid (Admin & Operator) -->
+  <div class="modal fade" id="replyVerificationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+          <h5 class="fw-bold mb-0"><i class="bi bi-chat-left-text-fill text-primary me-2"></i>Tanggapi Verifikasi Murid</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <input type="hidden" id="reply-ver-nis">
+
+        <div class="p-3 rounded bg-light border small mb-3">
+          <div class="fw-bold text-dark" id="reply-ver-student-info">-</div>
+          <div class="text-muted mt-1">Status Verifikasi: <strong id="reply-ver-status">-</strong></div>
+          <div class="text-muted">Bagian Salah: <strong id="reply-ver-wrong">-</strong></div>
+          <div class="mt-2 pt-2 border-top">
+            <span class="text-muted d-block mb-1">Catatan / Komentar Murid:</span>
+            <div class="p-2 rounded bg-white border text-dark" id="reply-ver-student-note" style="white-space: pre-line;">-</div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="reply-ver-text" class="form-label small fw-bold">Tanggapan Admin / Operator untuk Murid</label>
+          <textarea id="reply-ver-text" class="form-control form-control-sm" rows="3" placeholder="Tulis tanggapan atau konfirmasi perbaikan untuk murid (misal: Nilai MTK Sem 3 sudah diperbaiki menjadi 88, silakan cek kembali)..."></textarea>
+          <div class="form-text" style="font-size: 0.74rem;">Tanggapan ini akan langsung tampil pada halaman Verifikasi Data milik murid tersebut.</div>
+        </div>
+
+        <div class="mb-4">
+          <label for="reply-ver-followup" class="form-label small fw-bold">Status Tindak Lanjut</label>
+          <select id="reply-ver-followup" class="form-select form-select-sm">
+            <option value="KEEP">Biarkan sesuai status saat ini</option>
+            <option value="Menunggu Operator">Menunggu Operator</option>
+            <option value="Sudah Diperbaiki">Sudah Diperbaiki</option>
+            <option value="Selesai">Selesai</option>
+          </select>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+          <button type="button" class="btn btn-primary btn-sm fw-bold px-3" onclick="submitVerificationReply()">
+            <i class="bi bi-send me-1"></i> Simpan Tanggapan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Pengaturan Cetak Peringkat Global -->
   <div class="modal fade" id="globalPrintModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -402,6 +449,7 @@
     const forgotPasswordModal = new bootstrap.Modal(document.getElementById('forgotPasswordModal'));
     const confirmResetModal = new bootstrap.Modal(document.getElementById('confirmResetModal'));
     const actionConfirmModal = new bootstrap.Modal(document.getElementById('actionConfirmModal'));
+    const replyVerificationModal = new bootstrap.Modal(document.getElementById('replyVerificationModal'));
     const globalPrintModal = new bootstrap.Modal(document.getElementById('globalPrintModal'));
 
     function openActionConfirmModal(title, htmlMessage, okLabel, okBtnClass, onConfirm) {
@@ -657,6 +705,7 @@
         const spDisplay = rekap && rekap.SP !== '' && rekap.SP !== undefined ? rekap.SP : (data.prestasi?.skor !== null ? data.prestasi.skor : '-');
         const skDisplay = rekap && rekap.SK !== '' && rekap.SK !== undefined ? rekap.SK : '-';
 
+        const hasVerReply = verData && verData.tanggapan && verData.tanggapan !== '-';
         const verStatusBadge = verData
           ? (verData.status === 'Semua Data Sudah Benar'
               ? '<span class="badge bg-success">Semua Data Sudah Benar</span>'
@@ -724,7 +773,10 @@
                 <div class="col-md-4">
                   <div class="p-3 rounded border h-100">
                     <div class="small text-muted mb-1">1. Verifikasi Data</div>
-                    <div class="mb-2">${verStatusBadge}</div>
+                    <div class="mb-2">
+                      ${verStatusBadge}
+                      ${hasVerReply ? '<span class="badge bg-primary ms-1"><i class="bi bi-chat-dots-fill me-1"></i>Ada Tanggapan</span>' : ''}
+                    </div>
                     <div class="small text-muted">${escapeHtml(verAccess.label || '')}</div>
                   </div>
                 </div>
@@ -933,12 +985,23 @@
           };
           const uploadedFileLinkHtml = buildStudentEvidenceButtons();
 
+          const adminReplyBoxHtml = verData && verData.tanggapan && verData.tanggapan !== '-'
+            ? `<div class="mt-3 p-3 rounded bg-white border border-primary shadow-sm">
+                 <div class="fw-bold text-primary small">
+                   <i class="bi bi-chat-left-text-fill me-1"></i>Tanggapan Admin / Operator:
+                 </div>
+                 <div class="small text-dark mt-1" style="white-space: pre-line;">${escapeHtml(verData.tanggapan)}</div>
+                 ${verData.waktuTanggapan ? `<div class="text-muted mt-1" style="font-size: 0.74rem;"><i class="bi bi-clock me-1"></i>${escapeHtml(verData.waktuTanggapan)}</div>` : ''}
+               </div>`
+            : '';
+
           const currentStatusAlert = verData
             ? (verData.status === 'Semua Data Sudah Benar'
                 ? `<div class="alert alert-success">
                      <div class="fw-bold"><i class="bi bi-check-circle-fill me-2"></i>Status Verifikasi: Semua Data Sudah Benar</div>
                      <div class="small mt-1">Tercatat pada: <strong>${escapeHtml(verData.waktu)}</strong>.</div>
                      ${uploadedFileLinkHtml}
+                     ${adminReplyBoxHtml}
                    </div>`
                 : `<div class="alert alert-warning">
                      <div class="fw-bold"><i class="bi bi-exclamation-triangle-fill me-2"></i>Status Verifikasi: Perlu Perbaikan (${escapeHtml(verData.tindakLanjut)})</div>
@@ -946,6 +1009,7 @@
                      <div class="small">Catatan Anda: ${escapeHtml(verData.catatan)}</div>
                      <div class="small">Waktu lapor: ${escapeHtml(verData.waktu)}</div>
                      ${uploadedFileLinkHtml}
+                     ${adminReplyBoxHtml}
                      <hr class="my-2">
                      <div class="small fw-bold mb-1">Dokumen bukti resmi yang perlu ditunjukkan / diunggah ke Operator:</div>
                      <ul class="small mb-0 ps-3">
@@ -1644,14 +1708,29 @@
               ? wrongList.map(p => EVIDENCE_GUIDE[p] || p).join('; ')
               : '-';
 
-            const actionBtn = item.status === 'Perlu Perbaikan'
+            const hasTanggapan = item.tanggapan && item.tanggapan !== '-';
+            const tanggapanCellHtml = hasTanggapan
+              ? `<div style="white-space: pre-line;">${escapeHtml(item.tanggapan)}</div>${item.waktuTanggapan ? `<div class="text-muted mt-1" style="font-size: 0.7rem;">${escapeHtml(item.waktuTanggapan)}</div>` : ''}`
+              : '<span class="text-muted">-</span>';
+
+            const followUpBtn = item.status === 'Perlu Perbaikan'
               ? (item.tindakLanjut === 'Sudah Diperbaiki'
-                  ? `<button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" data-nis="${escapeHtml(item.nis)}" data-status="Menunggu Operator" onclick="handleUpdateVerificationFollowUp(this)">Buka Lagi</button>`
-                  : `<button type="button" class="btn btn-success btn-sm py-0 px-2 fw-semibold" data-nis="${escapeHtml(item.nis)}" data-status="Sudah Diperbaiki" onclick="handleUpdateVerificationFollowUp(this)"><i class="bi bi-check-lg me-1"></i>Tandai Diperbaiki</button>`)
+                  ? `<button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 w-100" data-nis="${escapeHtml(item.nis)}" data-status="Menunggu Operator" onclick="handleUpdateVerificationFollowUp(this)">Buka Lagi</button>`
+                  : `<button type="button" class="btn btn-success btn-sm py-0 px-2 fw-semibold w-100" data-nis="${escapeHtml(item.nis)}" data-status="Sudah Diperbaiki" onclick="handleUpdateVerificationFollowUp(this)"><i class="bi bi-check-lg me-1"></i>Tandai Diperbaiki</button>`)
+              : '';
+
+            const replyBtn = item.status !== 'Belum Verifikasi'
+              ? `<button type="button" class="btn ${hasTanggapan ? 'btn-primary' : 'btn-outline-primary'} btn-sm py-0 px-2 w-100" data-nis="${escapeHtml(item.nis)}" onclick="openReplyVerificationModal(this)">
+                   <i class="bi bi-chat-left-text me-1"></i>${hasTanggapan ? 'Edit Tanggapan' : 'Tanggapi'}
+                 </button>`
+              : '';
+
+            const actionBtn = (followUpBtn || replyBtn)
+              ? `<div class="d-flex flex-column gap-1 align-items-stretch">${replyBtn}${followUpBtn}</div>`
               : '<span class="text-muted small">-</span>';
 
             return `
-              <tr data-status="${escapeHtml(item.status)}" data-search="${escapeHtml((item.nis + ' ' + item.nama + ' ' + item.kelas + ' ' + item.kelompok).toLowerCase())}">
+              <tr data-status="${escapeHtml(item.status)}" data-search="${escapeHtml((item.nis + ' ' + item.nama + ' ' + item.kelas + ' ' + item.kelompok + ' ' + item.catatan + ' ' + item.tanggapan).toLowerCase())}">
                 <td class="text-center">${idx + 1}</td>
                 <td class="text-center">${escapeHtml(item.nis)}</td>
                 <td>${escapeHtml(item.nama)}</td>
@@ -1660,7 +1739,8 @@
                 <td class="text-center">${statusBadge}</td>
                 <td>${escapeHtml(item.bagianSalah)}</td>
                 <td class="small">${escapeHtml(buktiText)}</td>
-                <td class="small">${escapeHtml(item.catatan)}</td>
+                <td class="small" style="white-space: pre-line;">${escapeHtml(item.catatan)}</td>
+                <td class="small">${tanggapanCellHtml}</td>
                 <td class="text-center">
                   ${(() => {
                     const links = [];
@@ -1736,6 +1816,7 @@
                       <th>Bagian Salah</th>
                       <th>Bukti Wajib Ditunjukkan</th>
                       <th>Catatan Murid</th>
+                      <th>Tanggapan Petugas</th>
                       <th class="text-center">File Bukti</th>
                       <th class="text-center">Waktu</th>
                       <th class="text-center">Tindak Lanjut</th>
@@ -1743,7 +1824,7 @@
                     </tr>
                   </thead>
                   <tbody id="ver-mon-tbody">
-                    ${rowsHtml || '<tr><td colspan="13" class="text-center text-muted py-4">Belum ada data siswa.</td></tr>'}
+                    ${rowsHtml || '<tr><td colspan="14" class="text-center text-muted py-4">Belum ada data siswa.</td></tr>'}
                   </tbody>
                 </table>
               </div>
@@ -1754,6 +1835,47 @@
           notify(false, 'Koneksi Gagal', 'Tidak dapat mengambil data verifikasi murid.');
         })
         .getVerificationList();
+    }
+
+    function openReplyVerificationModal(btn) {
+      const nis = btn.dataset.nis || '';
+      const item = verificationMonitorItems.find(x => x.nis === nis);
+      if (!item) return;
+
+      document.getElementById('reply-ver-nis').value = item.nis;
+      document.getElementById('reply-ver-student-info').innerText = `${item.nama} (NIS: ${item.nis} • Kelas ${item.kelas} • ${item.kelompok})`;
+      document.getElementById('reply-ver-status').innerText = item.status || '-';
+      document.getElementById('reply-ver-wrong').innerText = item.bagianSalah || '-';
+      document.getElementById('reply-ver-student-note').innerText = item.catatan && item.catatan !== '-' ? item.catatan : '(Murid tidak menulis catatan tambahan)';
+      document.getElementById('reply-ver-text').value = item.tanggapan && item.tanggapan !== '-' ? item.tanggapan : '';
+      document.getElementById('reply-ver-followup').value = 'KEEP';
+
+      replyVerificationModal.show();
+    }
+
+    function submitVerificationReply() {
+      const nis = (document.getElementById('reply-ver-nis')?.value || '').trim();
+      const tanggapan = (document.getElementById('reply-ver-text')?.value || '').trim();
+      const followUp = document.getElementById('reply-ver-followup')?.value || 'KEEP';
+      if (!nis) return;
+
+      replyVerificationModal.hide();
+      showLoading(true);
+      google.script.run
+        .withSuccessHandler(res => {
+          showLoading(false);
+          if (res && res.success) {
+            notify(true, 'Tanggapan Disimpan', res.message || 'Tanggapan berhasil disimpan.');
+            renderVerificationMonitorPage();
+          } else {
+            notify(false, 'Gagal Menyimpan', res?.message || 'Tidak dapat menyimpan tanggapan.');
+          }
+        })
+        .withFailureHandler(() => {
+          showLoading(false);
+          notify(false, 'Koneksi Gagal', 'Terjadi kesalahan saat menghubungi server.');
+        })
+        .updateVerificationFollowUp(nis, followUp, tanggapan);
     }
 
     function filterVerificationMonitorTable() {
