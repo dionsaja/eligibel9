@@ -441,9 +441,9 @@
     let verificationMonitorItems = [];
     const WITHDRAWAL_TEMPLATE_URL = "https://docs.google.com/document/d/1GY0Ea-APvvw1ReBG3mtWR-z8gA2oXglE/edit?usp=sharing&ouid=101865774977786323963&rtpof=true&sd=true";
     const EVIDENCE_GUIDE = {
-      'Biodata': 'Kartu Keluarga (KK)',
-      'Nilai Rapor': 'Bukti Rapor Asli',
-      'Skor TKA': 'Scan / Bukti Hasil TKA (WAJIB Upload)'
+      'Biodata': 'Kartu Keluarga (KK) — WAJIB Upload',
+      'Nilai Rapor': 'Bukti Rapor Asli — WAJIB Upload',
+      'Skor TKA': 'Scan / Bukti Hasil TKA — WAJIB Upload'
     };
     const modal = new bootstrap.Modal(document.getElementById('statusModal'));
     const forgotPasswordModal = new bootstrap.Modal(document.getElementById('forgotPasswordModal'));
@@ -1011,7 +1011,7 @@
                      ${uploadedFileLinkHtml}
                      ${adminReplyBoxHtml}
                      <hr class="my-2">
-                     <div class="small fw-bold mb-1">Dokumen bukti resmi yang perlu ditunjukkan / diunggah ke Operator:</div>
+                     <div class="small fw-bold mb-1">Dokumen bukti resmi yang wajib diunggah / ditunjukkan ke Operator:</div>
                      <ul class="small mb-0 ps-3">
                        ${prevWrongParts.map(p => `<li><strong>${escapeHtml(p)}</strong>: ${escapeHtml(EVIDENCE_GUIDE[p] || 'Dokumen pendukung asli')}</li>`).join('')}
                      </ul>
@@ -1051,7 +1051,7 @@
                    <div class="card p-4 h-100 border-top border-4 border-danger">
                      <h5 class="fw-bold text-danger mb-2"><i class="bi bi-exclamation-octagon-fill me-2"></i>Ada Kesalahan Input oleh Operator</h5>
                      <p class="small text-muted mb-3">
-                       Centang bagian data yang salah di bawah ini. Kolom upload file bukti akan otomatis muncul di bawah setiap bagian yang Anda pilih.
+                       Centang bagian data yang salah di bawah ini. Kolom upload file bukti akan otomatis muncul di bawah setiap bagian yang Anda pilih dan <strong>wajib diisi</strong> sebelum mengirim laporan.
                      </p>
 
                      <!-- 1. KESALAHAN BIODATA -->
@@ -1059,16 +1059,16 @@
                        <div class="form-check">
                          <input class="form-check-input ver-wrong-cb" type="checkbox" value="Biodata" id="cb-wrong-biodata" ${isBioChecked ? 'checked' : ''} onchange="updateWrongPartEvidenceBox()">
                          <label class="form-check-label small" for="cb-wrong-biodata">
-                           <strong>Biodata</strong> <span class="text-muted">(NIS, Nama, Kelas, Kelompok, Kesediaan)</span> &rarr; Bukti: <strong>Kartu Keluarga (KK)</strong>
+                           <strong>Biodata</strong> <span class="text-muted">(NIS, Nama, Kelas, Kelompok, Kesediaan)</span> &rarr; Bukti: <strong class="text-danger">Kartu Keluarga (KK) (WAJIB Upload)</strong>
                          </label>
                        </div>
                        <div id="upload-box-biodata" class="mt-2 pt-2 border-top" style="display: ${isBioChecked ? 'block' : 'none'};">
                          <label for="ver-file-biodata" class="form-label small fw-bold mb-1">
-                           <i class="bi bi-upload me-1 text-primary"></i>Upload File Bukti Biodata (Scan / Foto KK)
-                           <span class="badge bg-secondary ms-1">Opsional</span>
+                           <i class="bi bi-upload me-1 text-danger"></i>Upload File Bukti Biodata (Scan / Foto KK)
+                           <span class="badge bg-danger ms-1">WAJIB</span>
                          </label>
                          <input type="file" id="ver-file-biodata" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" data-has-existing="${linkBio ? '1' : '0'}">
-                         <div class="form-text" style="font-size: 0.74rem;">Format: PDF, JPG, PNG, DOC/DOCX (maks. 4 MB).</div>
+                         <div class="form-text" style="font-size: 0.74rem;">Wajib mengunggah scan/foto Kartu Keluarga (KK). Format: PDF, JPG, PNG, DOC/DOCX (maks. 4 MB).</div>
                          ${linkBio ? `<div class="small text-success mt-1"><i class="bi bi-check-circle me-1"></i>File bukti Biodata sebelumnya tersimpan (<a href="${escapeHtml(linkBio)}" target="_blank" rel="noopener noreferrer">Lihat File</a>). Kosongkan jika tidak ingin mengganti.</div>` : ''}
                        </div>
                      </div>
@@ -1078,16 +1078,16 @@
                        <div class="form-check">
                          <input class="form-check-input ver-wrong-cb" type="checkbox" value="Nilai Rapor" id="cb-wrong-rapor" ${isRapChecked ? 'checked' : ''} onchange="updateWrongPartEvidenceBox()">
                          <label class="form-check-label small" for="cb-wrong-rapor">
-                           <strong>Nilai Rapor</strong> <span class="text-muted">(Semester 1 s.d. 5)</span> &rarr; Bukti: <strong>Bukti Rapor Asli</strong>
+                           <strong>Nilai Rapor</strong> <span class="text-muted">(Semester 1 s.d. 5)</span> &rarr; Bukti: <strong class="text-danger">Bukti Rapor Asli (WAJIB Upload)</strong>
                          </label>
                        </div>
                        <div id="upload-box-rapor" class="mt-2 pt-2 border-top" style="display: ${isRapChecked ? 'block' : 'none'};">
                          <label for="ver-file-rapor" class="form-label small fw-bold mb-1">
-                           <i class="bi bi-upload me-1 text-primary"></i>Upload File Bukti Nilai Rapor (Scan / Foto Rapor Asli)
-                           <span class="badge bg-secondary ms-1">Opsional</span>
+                           <i class="bi bi-upload me-1 text-danger"></i>Upload File Bukti Nilai Rapor (Scan / Foto Rapor Asli)
+                           <span class="badge bg-danger ms-1">WAJIB</span>
                          </label>
                          <input type="file" id="ver-file-rapor" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" data-has-existing="${linkRap ? '1' : '0'}">
-                         <div class="form-text" style="font-size: 0.74rem;">Format: PDF, JPG, PNG, DOC/DOCX (maks. 4 MB).</div>
+                         <div class="form-text" style="font-size: 0.74rem;">Wajib mengunggah scan/foto halaman rapor terkait. Format: PDF, JPG, PNG, DOC/DOCX (maks. 4 MB).</div>
                          ${linkRap ? `<div class="small text-success mt-1"><i class="bi bi-check-circle me-1"></i>File bukti Nilai Rapor sebelumnya tersimpan (<a href="${escapeHtml(linkRap)}" target="_blank" rel="noopener noreferrer">Lihat File</a>). Kosongkan jika tidak ingin mengganti.</div>` : ''}
                        </div>
                      </div>
@@ -1559,6 +1559,12 @@
         'Skor TKA': document.getElementById('ver-file-tka')
       };
 
+      const evidenceNameMap = {
+        'Biodata': 'Scan / Foto Kartu Keluarga (KK)',
+        'Nilai Rapor': 'Scan / Foto Rapor Asli',
+        'Skor TKA': 'Scan / Bukti Hasil TKA'
+      };
+
       const fileItems = [];
       for (let i = 0; i < checked.length; i++) {
         const part = checked[i];
@@ -1566,11 +1572,11 @@
         const file = inputEl && inputEl.files ? inputEl.files[0] : null;
         const hasExisting = inputEl && inputEl.dataset.hasExisting === '1';
 
-        if (part === 'Skor TKA' && !file && !hasExisting) {
+        if (!file && !hasExisting) {
           return notify(
             false,
-            'Bukti Hasil TKA Wajib Diunggah',
-            'Karena Anda melaporkan kesalahan pada Skor TKA, Anda WAJIB mengunggah scan atau bukti hasil TKA pada kolom upload di bawah pilihan Skor TKA.'
+            `File Bukti ${part} Wajib Diunggah`,
+            `Karena Anda melaporkan kesalahan pada ${part}, Anda WAJIB mengunggah ${evidenceNameMap[part] || 'file bukti'} pada kolom upload di bawah pilihan ${part}.`
           );
         }
 
@@ -2618,7 +2624,7 @@
                 <div class="card p-4">
                   <h6 class="fw-bold text-primary mb-2"><i class="bi bi-info-circle me-2"></i>Alur Tahapan Seleksi E-Eligible</h6>
                   <ol class="small text-muted ps-3 mb-0">
-                    <li class="mb-1"><strong>Tahap 1 — Portal &amp; Verifikasi Data:</strong> Murid login, memeriksa biodata, nilai rapor, dan skor TKA, lalu mengonfirmasi <em>Semua Data Sudah Benar</em> atau melaporkan bagian yang salah beserta upload file bukti masing-masing ke Operator.</li>
+                    <li class="mb-1"><strong>Tahap 1 — Portal &amp; Verifikasi Data:</strong> Murid login, memeriksa biodata, nilai rapor, dan skor TKA, lalu mengonfirmasi <em>Semua Data Sudah Benar</em> atau melaporkan bagian yang salah beserta <strong>wajib upload file bukti</strong> masing-masing ke Operator.</li>
                     <li class="mb-1"><strong>Tahap 2 — Pengumuman Pra-Eligibel &amp; Pengunduran Diri:</strong> Setelah verifikasi &amp; perbaikan selesai, jalankan <em>Generate Ranking</em> lalu buka jadwal Pra-Eligibel. Murid yang masuk draft Eligibel dapat mengunggah Surat Pengunduran Diri pada interval waktu ini.</li>
                     <li class="mb-1"><strong>Tahap 3 — Pengumuman Eligibel Final:</strong> Jika ada pengunduran diri yang disetujui pada menu <em>Pengunduran Diri</em>, jalankan ulang <em>Generate Ranking</em>. Bila tidak ada pengunduran diri sampai batas waktu Pra-Eligibel, hasil Eligibel Final langsung diumumkan sesuai jadwalnya.</li>
                   </ol>
